@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro Timer — Final</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+  body { background:#0f1724; color:#fff; font-family:Inter,sans-serif; transition:all 0.3s ease; }
+  body.light { background:#f9fafb; color:#111; }
+  .card-custom { background:#0b1220; border-radius:16px; box-shadow:0 8px 30px rgba(0,0,0,0.5); transition:all 0.3s ease; }
+  body.light .card-custom { background:#fff; color:#111; }
+  .timer-circle { width:280px; height:280px; display:flex; align-items:center; justify-content:center; margin:0 auto; }
+  .time-label { font-size:3.5rem; font-weight:700; letter-spacing:1px; color:white; }
+  body.light .time-label { color:#111; }
+  .controls .btn { min-width:90px; border-radius:10px; }
+  .preset-btn.active { background:linear-gradient(90deg,#ff6b6b,#ff9f43); color:#071025; box-shadow:0 6px 18px rgba(255,107,107,0.4); }
+  .progress-ring { transform:rotate(-90deg); transition:stroke-dashoffset 1s linear; animation:glowPulse 1s infinite alternate; stroke-linecap:round; }
+  @keyframes glowPulse { from { filter: drop-shadow(0 0 4px #7c3aed) drop-shadow(0 0 8px #ff6b6b);} to{filter: drop-shadow(0 0 12px #7c3aed) drop-shadow(0 0 20px #ff6b6b);} }
+  body.light .progress-ring.focus { filter: drop-shadow(0 0 6px #a78bfa) drop-shadow(0 0 10px #f97316); }
+  body.light .progress-ring.shortBreak { filter: drop-shadow(0 0 6px #6ee7b7) drop-shadow(0 0 10px #3b82f6); }
+  body.light .progress-ring.longBreak { filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 0 10px #fb923c); }
+  .label-white { color:white; }
+  body.light .label-white { color:#111; }
+  @media (max-width:576px){ .timer-circle{width:220px;height:220px} .time-label{font-size:2.6rem} }
+</style>
+</head>
+<body>
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+
+      <div class="card card-custom p-4 text-center">
+        <h3 class="mb-3 label-white">Pomodoro Timer</h3>
+
+        <div class="timer-circle position-relative">
+          <svg class="progress-ring focus" width="280" height="280" viewBox="0 0 120 120">
+            <defs>
+              <!-- Dark Theme -->
+              <linearGradient id="gradFocus" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#7c3aed" />
+                <stop offset="100%" stop-color="#ff6b6b" />
+              </linearGradient>
+              <linearGradient id="gradShort" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#60a5fa" />
+              </linearGradient>
+              <linearGradient id="gradLong" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#fb923c" />
+              </linearGradient>
+              <!-- Light Theme -->
+              <linearGradient id="gradFocusLight" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#a78bfa" />
+                <stop offset="100%" stop-color="#f97316" />
+              </linearGradient>
+              <linearGradient id="gradShortLight" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#6ee7b7" />
+                <stop offset="100%" stop-color="#3b82f6" />
+              </linearGradient>
+              <linearGradient id="gradLongLight" x1="0%" x2="100%">
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="100%" stop-color="#fb923c" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="52" stroke="#1e293b" stroke-width="16" fill="none" />
+            <circle id="progressCircle" cx="60" cy="60" r="52" stroke="url(#gradFocus)" stroke-width="16" fill="none" stroke-dasharray="326.7256" stroke-dashoffset="326.7256"/>
+          </svg>
+          <div class="position-absolute top-50 start-50 translate-middle">
+            <div class="time-label" id="timeDisplay">25:00</div>
+            <div class="mt-1 label-white" id="sessionLabel">Focus</div>
+            <div class="mt-1 label-white"><small id="cycleLabel">Cycle 1 / 4</small></div>
+          </div>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-center gap-2 controls">
+          <button class="btn btn-lg btn-light" id="startPauseBtn"><i class="bi bi-play-fill me-2"></i>Start</button>
+          <button class="btn btn-lg btn-outline-light" id="resetBtn"><i class="bi bi-arrow-counterclockwise me-2"></i>Reset</button>
+          <button class="btn btn-lg btn-outline-light" id="themeToggleBtn"><i class="bi bi-sun me-2"></i>Theme</button>
+        </div>
+
+        <div class="mt-4 d-flex justify-content-center gap-2 flex-wrap">
+          <button class="btn btn-sm btn-outline-light preset-btn active" data-focus="25" data-preset="classic">Classic</button>
+          <button class="btn btn-sm btn-outline-light preset-btn" data-focus="50" data-preset="deep">Deep Work</button>
+          <button class="btn btn-sm btn-outline-light preset-btn" data-focus="15" data-preset="quick">Quick Sprint</button>
+        </div>
+
+        <div class="mt-4">
+          <div class="btn-group" role="group" aria-label="Sound selector">
+            <input type="radio" class="btn-check" name="soundOption" id="soundBell" value="bell" checked>
+            <label class="btn btn-outline-light" for="soundBell">🔔 Bell</label>
+            <input type="radio" class="btn-check" name="soundOption" id="soundChime" value="chime">
+            <label class="btn btn-outline-light" for="soundChime">🎵 Chime</label>
+          </div>
+        </div>
+
+        <footer class="mt-4 label-white">
+          <small>Made with Dian Hakim</small>
+        </footer>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const state={duration:25*60,remaining:25*60,running:false,intervalId:null,sound:'bell',sessionType:'focus',cycle:1,currentPreset:'classic',cyclesByPreset:{classic:1,deep:1,quick:1}};
+const timeDisplay=document.getElementById('timeDisplay');
+const sessionLabel=document.getElementById('sessionLabel');
+const cycleLabel=document.getElementById('cycleLabel');
+const startPauseBtn=document.getElementById('startPauseBtn');
+const resetBtn=document.getElementById('resetBtn');
+const progressCircle=document.getElementById('progressCircle');
+const presetBtns=document.querySelectorAll('.preset-btn');
+const soundOptions=document.querySelectorAll('input[name="soundOption"]');
+const themeToggleBtn=document.getElementById('themeToggleBtn');
+const R=52,CIRC=2*Math.PI*R;
+progressCircle.style.strokeDasharray=CIRC; progressCircle.style.strokeDashoffset=CIRC;
+
+function formatTime(s){const m=Math.floor(s/60).toString().padStart(2,'0'); const sec=(s%60).toString().padStart(2,'0'); return`${m}:${sec}`;}
+function updateTimeDisplay(){timeDisplay.textContent=formatTime(state.remaining);}
+function updateProgressRing(){progressCircle.style.strokeDashoffset=CIRC*(1-(1-state.remaining/state.duration));}
+function playSound(){if(state.sound==='bell')playBell();else playChime();}
+function playBell(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(880,ctx.currentTime);g.gain.setValueAtTime(0.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+0.02);o.connect(g);g.connect(ctx.destination);o.start();o.frequency.exponentialRampToValueAtTime(440,ctx.currentTime+0.35);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.9);o.stop(ctx.currentTime+1);}catch(e){console.warn('Audio not allowed',e);}}
+function playChime(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(660,ctx.currentTime);g.gain.setValueAtTime(0.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.1,ctx.currentTime+0.05);o.connect(g);g.connect(ctx.destination);o.start();o.frequency.exponentialRampToValueAtTime(330,ctx.currentTime+0.4);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+1.0);o.stop(ctx.currentTime+1.1);}catch(e){console.warn('Audio not allowed',e);}}
+function updateSessionStyle(){
+  const theme=document.body.classList.contains('light')?'Light':'';
+  progressCircle.className='progress-ring '+state.sessionType;
+  progressCircle.setAttribute('stroke',state.sessionType==='focus'?`url(#gradFocus${theme})`:state.sessionType==='shortBreak'?`url(#gradShort${theme})`:`url(#gradLong${theme})`);
+}
+function nextSession(){if(state.sessionType==='focus'){if(state.cyclesByPreset[state.currentPreset]<4){state.sessionType='shortBreak';state.duration=5*60;} else{state.sessionType='longBreak';state.duration=15*60;}} else{state.sessionType='focus'; state.duration=25*60; state.cyclesByPreset[state.currentPreset]++; if(state.cyclesByPreset[state.currentPreset]>4) state.cyclesByPreset[state.currentPreset]=1;}
+state.remaining=state.duration;
+sessionLabel.textContent=state.sessionType==='focus'?'Focus':'Break';
+cycleLabel.textContent=`Cycle ${state.cyclesByPreset[state.currentPreset]} / 4`;
+updateSessionStyle();}
+
+function tick(){if(state.remaining>0){state.remaining--; updateTimeDisplay(); updateProgressRing();} else{playSound(); nextSession(); updateTimeDisplay(); updateProgressRing(); startTimer();}}
+function startTimer(){if(state.running)return; state.running=true; startPauseBtn.innerHTML='<i class="bi bi-pause-fill me-2"></i>Pause'; state.intervalId=setInterval(tick,1000);}
+function pauseTimer(){state.running=false; startPauseBtn.innerHTML='<i class="bi bi-play-fill me-2"></i>Start'; clearInterval(state.intervalId);}
+function resetTimer(){pauseTimer(); state.remaining=state.duration; updateTimeDisplay(); updateProgressRing();}
+
+startPauseBtn.addEventListener('click',()=>state.running?pauseTimer():startTimer());
+resetBtn.addEventListener('click',()=>resetTimer());
+
+presetBtns.forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    presetBtns.forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    state.currentPreset=btn.dataset.preset;
+    state.duration=Number(btn.dataset.focus)*60;
+    state.remaining=state.duration;
+    state.sessionType='focus';
+    state.cyclesByPreset[state.currentPreset] ||=1;
+    cycleLabel.textContent=`Cycle ${state.cyclesByPreset[state.currentPreset]} / 4`;
+    sessionLabel.textContent='Focus';
+    updateTimeDisplay(); updateProgressRing(); updateSessionStyle();
+  });
+});
+
+soundOptions.forEach(opt=>opt.addEventListener('change',()=>state.sound=opt.value));
+themeToggleBtn.addEventListener('click',()=>{document.body.classList.toggle('light'); updateSessionStyle();});
+
+updateTimeDisplay(); updateProgressRing(); updateSessionStyle();
+</script>
+</body>
+</html>
